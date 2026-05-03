@@ -1,0 +1,51 @@
+
+
+services:
+  mongodb:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: recmind
+
+  backend:
+    build: ./backend
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./backend/.env
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/recmind
+      JWT_SECRET: recmind_jwt_secret_change_in_production
+      RECOMMENDER_URL: http://recommender:8000
+    depends_on:
+      - mongodb
+
+  recommender:
+    build: ./recommender
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./recommender/.env
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/recmind
+    depends_on:
+      - mongodb
+    volumes:
+      - recommender_data:/app/data
+      - recommender_models:/app/trained_models
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+      - recommender
+
+volumes:
+  mongo_data:
+  recommender_data:
+  recommender_models:
